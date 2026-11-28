@@ -4,6 +4,7 @@ import type {
   QuizLength,
   QuizMode,
 } from "../../../types";
+import { shuffle } from "./shuffle";
 
 type SelectQuestionsParams = {
   questions: Question[];
@@ -18,19 +19,6 @@ type SelectQuestionsResult = {
   availableLength: number;
   hasEnoughQuestions: boolean;
 };
-
-// Перемешивание массива алгоритмом Fisher-Yates
-function shuffle<T>(items: T[]): T[] {
-  const result = [...items];
-
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-
-  return result;
-}
 
 export function selectQuestionsForQuiz({
   questions,
@@ -71,12 +59,19 @@ export function selectQuestionsForQuiz({
     selectedPool = shuffle(filteredQuestions);
   }
 
-  const selectedQuestions = selectedPool.slice(0, length);
+  const regularQuestions = selectedPool.filter((question) => question.type !== "code-task");
+  const codeTask = selectedPool.find((question) => question.type === "code-task")
+    ?? (selectedPool.length > 0
+      ? shuffle(uniqueQuestions.filter((question) => question.type === "code-task"))[0]
+      : undefined);
+  const availableLength = regularQuestions.length + (codeTask ? 1 : 0);
+  const selectedQuestions: Question[] = regularQuestions.slice(0, length - (codeTask ? 1 : 0));
+  if (codeTask) selectedQuestions.push(codeTask);
 
   return {
     questions: selectedQuestions,
     requestedLength: length,
-    availableLength: filteredQuestions.length,
-    hasEnoughQuestions: filteredQuestions.length >= length,
+    availableLength,
+    hasEnoughQuestions: availableLength >= length,
   };
 }

@@ -1,0 +1,91 @@
+.review {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--text-xl);
+  line-height: 1.25;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap-size);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+
+  &[aria-pressed="true"] {
+    border-color: var(--color-accent);
+    color: var(--color-text);
+    background: var(--color-accent-tint);
+  }
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+}
+
+.cardMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+.correct {
+  --disclosure-accent: var(--color-success);
+  --verdict-text: var(--color-success-text);
+  --verdict-bg: var(--color-success-tint);
+}
+
+.incorrect {
+  --disclosure-accent: var(--color-error);
+  --verdict-text: var(--color-error-text);
+  --verdict-bg: var(--color-error-tint);
+}
+
+.verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 1px var(--space-2);
+  border-radius: var(--space-1);
+  background: var(--verdict-bg);
+  color: var(--verdict-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.answers {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+

@@ -12,6 +12,7 @@ export type QuestionType =
   | "single-choice"
   | "code-output"
   | "short-answer"
+  | "long-answer"
   | "code-task";
 
 // Тема вопроса
@@ -57,11 +58,18 @@ export interface ShortAnswerQuestion extends BaseQuestion {
   acceptedAnswers: string[];
 }
 
+export interface LongAnswerQuestion extends BaseQuestion {
+  type: "long-answer";
+  referenceAnswer: string;
+}
+
 // Практическая задача на написание кода
 export interface CodeTaskQuestion extends BaseQuestion {
   type: "code-task";
+  language?: CodeLanguage;
   requirements: string[];
   starterCode?: string;
+  referenceCode?: string;
 }
 
 // Общий тип вопроса
@@ -69,6 +77,7 @@ export type Question =
   | SingleChoiceQuestion
   | CodeOutputQuestion
   | ShortAnswerQuestion
+  | LongAnswerQuestion
   | CodeTaskQuestion;
 
 // Прогресс освоения конкретного вопроса
@@ -87,12 +96,35 @@ export interface QuestionProgress {
 }
 
 // Ответ пользователя на вопрос
+export interface AnswerEvaluation {
+  score: number;
+  feedback: string;
+  improvements: string[];
+}
+
+export interface CodeEvaluation {
+  provider: "judge0" | "jdoodle";
+  verdict: "passed" | "failed" | "time_limit" | "runtime_error" | "compilation_error";
+  tests: { name: string; passed: boolean }[];
+  timeMs: number | null;
+  memoryKb: number | null;
+}
+
+export type QuestionEvaluation = AnswerEvaluation | CodeEvaluation;
+
 export interface QuizAnswer {
   questionId: string;
   value: string;
   isCorrect: boolean;
   answeredAt: string;
+  evaluation?: AnswerEvaluation;
+  codeEvaluation?: CodeEvaluation;
+  selfAssessed?: true;
 }
+
+export type PendingQuizAnswer = Omit<QuizAnswer, "isCorrect" | "evaluation" | "codeEvaluation" | "selfAssessed"> & {
+  isCorrect: null;
+};
 
 // Сохранённый результат одного вопроса.
 // questionSnapshot нужен, чтобы старые тесты не менялись
@@ -135,5 +167,15 @@ export interface ActiveQuizSession {
   currentQuestionIndex: number;
 
   // Ответы, которые пользователь уже дал
-  answers: QuizAnswer[];
+  answers: (QuizAnswer | PendingQuizAnswer)[];
+}
+
+export type CodeLanguage = "js" | "jsx" | "ts" | "tsx" | "css" | "html" | "json";
+
+export interface CodeOutputQuestion extends BaseQuestion {
+  type: "code-output";
+  code: string;
+  language?: CodeLanguage;
+  options: AnswerOption[];
+  correctOptionId: string;
 }

@@ -1,0 +1,28 @@
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border-inline-start: 2px solid var(--panel-accent, var(--color-info));
+  border-radius: var(--space-1);
+  background: var(--panel-background, var(--color-info-tint));
+  --panel-label: var(--color-info);
+}
+
+.panel[data-tone="success"] {
+  --panel-accent: var(--color-success);
+  --panel-label: var(--color-success-text);
+  --panel-background: var(--color-success-tint);
+}
+
+.label {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--panel-label, var(--color-text-secondary));
+}
+
+.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,124 @@
+.page,
+.list {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.list {
+  gap: var(--space-2);
+}
+
+.heading h1 {
+  font-size: var(--text-2xl);
+  line-height: 1.2;
+}
+
+.heading p {
+  margin-top: var(--space-1);
+  color: var(--color-text-secondary);
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-size);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.search {
+  position: relative;
+  margin-top: var(--space-1);
+}
+
+.search svg {
+  position: absolute;
+  inset-inline-start: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.search input {
+  width: 100%;
+  min-height: var(--tap-size);
+  padding-inline: var(--space-6) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.search input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+.searchStatus {
+  color: var(--color-text-secondary);
+}
+
+.searchStatus:empty {
+  position: absolute;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+
+  @media (min-width: 560px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.filters button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-height: var(--tap-size);
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: start;
+
+  &[aria-pressed="true"] {
+    border-color: var(--mode-color, var(--color-accent));
+    background: var(--mode-bg, var(--color-accent-tint));
+    color: var(--mode-text, var(--color-text));
+  }
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+.questionRow {
+  min-width: 0;
+}
+
+.questionCard {
+  --disclosure-accent: var(--mode-color);
+}
+
+.category {
+  justify-self: start;
+  padding: 1px var(--space-2);
+  border-radius: var(--space-1);
+  background: var(--mode-bg);
+  color: var(--mode-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.requirements {
+  padding-inline-start: var(--space-5);
+  list-style: disc;
+}

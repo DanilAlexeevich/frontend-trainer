@@ -1,0 +1,23 @@
+.feedback {
+  display: grid;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.score strong {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.improvements {
+  padding-inline-start: var(--space-5);
+  list-style: disc;
+}

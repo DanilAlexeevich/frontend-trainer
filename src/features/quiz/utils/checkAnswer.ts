@@ -1,7 +1,7 @@
 import type { Question } from "../../../types";
 
 export type AnswerCheckResult = {
-  status: "correct" | "incorrect" | "manual";
+  status: "correct" | "incorrect" | "pending";
   isCorrect: boolean | null;
 };
 
@@ -38,9 +38,10 @@ export function checkAnswer(
       };
     }
 
+    case "long-answer":
     case "code-task": {
       return {
-        status: "manual",
+        status: "pending",
         isCorrect: null,
       };
     }

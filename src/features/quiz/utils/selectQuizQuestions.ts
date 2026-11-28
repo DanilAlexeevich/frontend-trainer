@@ -4,25 +4,13 @@ import type {
   QuizLength,
   QuizMode,
 } from "../../../types";
+import { shuffle } from "./shuffle";
 
 interface SelectQuizQuestionsParams {
   questions: Question[];
   progress: Record<string, QuestionProgress>;
   mode: QuizMode;
   length: QuizLength;
-}
-
-// Перемешивание массива алгоритмом Fisher-Yates
-function shuffle<T>(array: T[]): T[] {
-  const result = [...array];
-
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-
-  return result;
 }
 
 export function selectQuizQuestions({

@@ -1,4 +1,5 @@
 import type { ActiveQuizSession, Question, QuizMode } from "../../../types";
+import { shuffle } from "./shuffle";
 
 type CreateActiveQuizSessionParams = {
   questions: Question[];
@@ -14,7 +15,11 @@ export function createActiveQuizSession({
     mode,
     startedAt: new Date().toISOString(),
 
-    questions: [...questions],
+    questions: questions.map((question) =>
+      question.type === "single-choice" || question.type === "code-output"
+        ? { ...question, options: shuffle(question.options) }
+        : question,
+    ),
 
     currentQuestionIndex: 0,
     answers: [],

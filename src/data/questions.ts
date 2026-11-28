@@ -1,11 +1,16 @@
-import type { Question, Topic } from "../types";
+import type { Question, Topic } from "../types/index.ts";
+import { browserQuestions } from "./questions/browser.ts";
+import { httpQuestions } from "./questions/http.ts";
+import { javascriptQuestions } from "./questions/javascript.ts";
+import { reactQuestions } from "./questions/react.ts";
+import { typescriptQuestions } from "./questions/typescript.ts";
 
 // Темы приложения
 export const topics: Topic[] = [
   {
     id: "javascript",
-    title: "JavaScript",
-    description: "Основы языка, асинхронность и механизмы JS",
+    title: "JavaScript и TypeScript",
+    description: "Основы JavaScript, асинхронность и типизация в TypeScript",
   },
   {
     id: "browser",
@@ -45,7 +50,7 @@ export const questions: Question[] = [
     id: "js-002",
     topicId: "javascript",
     type: "code-output",
-    prompt: "Что выведет этот код и в каком порядке?",
+    prompt: "В каком порядке браузер выведет числа из этого скрипта?",
     code: `console.log("1");
 
 setTimeout(() => console.log("2"), 0);
@@ -121,19 +126,19 @@ console.log("4");`,
     id: "http-001",
     topicId: "http",
     type: "single-choice",
-    prompt: "В чём главное различие между HTTP-статусами 401 и 403?",
+    prompt: "API требует входа. Что означают ответы 401 и 403?",
     options: [
       { id: "a", text: "401 — сервер недоступен, 403 — запрос не найден" },
       {
         id: "b",
-        text: "401 — не пройдена аутентификация, 403 — недостаточно прав доступа",
+        text: "401 — нет действительных данных для входа, 403 — сервер отказывает в доступе",
       },
       { id: "c", text: "401 — ошибка сервера, 403 — ошибка клиента" },
       { id: "d", text: "Оба статуса означают отсутствие ресурса" },
     ],
     correctOptionId: "b",
     explanation:
-      "401 Unauthorized означает, что запрос не имеет действительных данных аутентификации. 403 Forbidden означает, что сервер понял запрос, но отказывает в доступе.",
+      "401 сообщает об отсутствии действительных данных аутентификации. При 403 сервер понял запрос, но отказывается его выполнять. Например, пользователь вошёл в систему, но у него нет доступа к ресурсу.",
   },
   {
     id: "http-002",
@@ -175,15 +180,101 @@ console.log("4");`,
     id: "react-002",
     topicId: "react",
     type: "single-choice",
-    prompt: "Когда выполняется useEffect без массива зависимостей?",
+    prompt: "Когда React на клиенте запускает эффект, если второй аргумент useEffect не передан?",
     options: [
       { id: "a", text: "Только один раз после монтирования" },
-      { id: "b", text: "После каждого рендера компонента" },
+      { id: "b", text: "После каждого коммита, в котором компонент отрендерился" },
       { id: "c", text: "Только перед удалением компонента" },
       { id: "d", text: "Только при изменении props" },
     ],
     correctOptionId: "b",
     explanation:
-      "Если второй аргумент useEffect не передан, эффект запускается после каждого commit компонента. При размонтировании выполняется cleanup, если он был возвращён.",
+      "React запускает эффект после применения результата рендера. Если эффект вернул cleanup, React вызывает его перед следующим запуском эффекта и при размонтировании.",
   },
+  {
+    id: "js-004",
+    topicId: "javascript",
+    type: "long-answer",
+    prompt: "В одном скрипте добавили .then к уже выполненному промису и вызвали setTimeout(fn, 0). Почему сначала сработает обработчик .then?",
+    referenceAnswer:
+      "Сначала выполняется текущий синхронный код. Обработчик .then у уже выполненного промиса добавляется в очередь микрозадач. Колбэк setTimeout сможет выполниться в одной из следующих задач после истечения таймера. Прежде чем перейти к следующей задаче, цикл событий выполняет накопившиеся микрозадачи, поэтому .then срабатывает первым.",
+    explanation:
+      "Если промис ещё не выполнен, его обработчик попадёт в очередь только после выполнения промиса. В таком случае таймер может сработать первым.",
+  },
+  {
+    id: "react-003",
+    topicId: "react",
+    type: "long-answer",
+    prompt: "Компонент подписывается на чат в useEffect. Когда React вызывает cleanup, если меняется roomId или компонент удаляется со страницы?",
+    referenceAnswer:
+      "Укажи roomId в зависимостях эффекта. При изменении roomId React сначала вызывает cleanup со старыми значениями и закрывает старую подписку, затем запускает эффект для новой комнаты. При размонтировании React вызывает cleanup текущей подписки. В Strict Mode при разработке возможен дополнительный цикл запуска и очистки.",
+    explanation:
+      "Функция очистки замыкает значения конкретного запуска эффекта. Так она закрывает старую подписку даже после того, как компонент получил новый roomId.",
+  },
+  {
+    id: "js-005",
+    topicId: "javascript",
+    type: "code-task",
+    prompt: "Реализуй myPromiseAll для массива промисов и обычных значений.",
+    requirements: [
+      "Верни промис с массивом результатов в исходном порядке.",
+      "Отклони его с первой полученной ошибкой, если один из промисов отклонится.",
+      "Для пустого массива верни промис с пустым массивом.",
+      "Реализуй логику без встроенного Promise.all.",
+    ],
+    starterCode: `function myPromiseAll(values) {
+  // Напиши решение
+}`,
+    referenceCode: `function myPromiseAll(values) {
+  return new Promise((resolve, reject) => {
+    const items = Array.from(values);
+    const results = new Array(items.length);
+    let remaining = items.length;
+
+    if (remaining === 0) {
+      resolve(results);
+      return;
+    }
+
+    items.forEach((value, index) => {
+      Promise.resolve(value).then((result) => {
+        results[index] = result;
+        remaining -= 1;
+        if (remaining === 0) resolve(results);
+      }, reject);
+    });
+  });
+}`,
+    explanation:
+      "Сохраняй результат по исходному индексу: промисы могут завершаться в другом порядке. Promise.resolve одинаково обрабатывает промисы и обычные значения.",
+  },
+  {
+    id: "js-006",
+    topicId: "javascript",
+    type: "code-task",
+    prompt: "Реализуй debounce(fn, delay), который вызывает fn после паузы между вызовами.",
+    requirements: [
+      "При каждом вызове обёртки отмени предыдущий таймер и запусти новый.",
+      "Передай в fn аргументы последнего вызова и сохрани его this.",
+      "Используй стандартные таймеры JavaScript.",
+    ],
+    starterCode: `function debounce(fn, delay) {
+  // Напиши решение
+}`,
+    referenceCode: `function debounce(fn, delay) {
+  let timer;
+
+  return function (...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(this, args), delay);
+  };
+}`,
+    explanation:
+      "Таймер хранится в замыкании. Обычная функция-обёртка получает this при вызове, а стрелочная функция внутри таймера сохраняет его.",
+  },
+  ...javascriptQuestions,
+  ...typescriptQuestions,
+  ...browserQuestions,
+  ...httpQuestions,
+  ...reactQuestions,
 ];

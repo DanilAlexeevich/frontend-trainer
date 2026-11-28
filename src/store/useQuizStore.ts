@@ -1,7 +1,12 @@
 import { create } from "zustand";
+import { checkAnswer } from "../features/quiz/utils/checkAnswer";
+import type { AnswerCheckResult } from "../features/quiz/utils/checkAnswer";
+import { completeQuizSession } from "../features/quiz/utils/completeQuizSession";
+import { passingEvaluationScore } from "../features/quiz/quizEvaluation";
 
 import type {
   ActiveQuizSession,
+  QuestionEvaluation,
   Question,
   QuestionProgress,
   QuizLength,
@@ -22,6 +27,7 @@ interface QuizStore {
   progress: Record<string, QuestionProgress>;
 
   sessions: QuizSession[];
+  sessionsCount: number;
 
   activeSession: ActiveQuizSession | null;
 
@@ -45,6 +51,15 @@ interface QuizStore {
   submitAnswer: (value: string, isCorrect: boolean) => void;
 
   cancelQuiz: () => void;
+
+  goToQuestion: (index: number) => void;
+  finishQuiz: (
+    evaluations?: ReadonlyMap<string, QuestionEvaluation>,
+    selfAssessments?: ReadonlyMap<string, boolean>,
+  ) => void;
+
+  // Автоматическая проверка ответа
+  checkAndSubmitAnswer: (value: string) => AnswerCheckResult;
 }
 
 // Создаём начальный прогресс для всех вопросов
@@ -61,8 +76,65 @@ export const useQuizStore = create<QuizStore>((set, get) => ({
   progress: createProgressMap(),
 
   sessions: [],
+  sessionsCount: 0,
 
   activeSession: null,
+
+  finishQuiz: (evaluations, selfAssessments) => {
+    const { activeSession: session, progress, sessions } = get();
+
+    if (!session) {
+      throw new Error("Нет активного теста");
+    }
+
+    const updatedProgress = { ...progress };
+    const selfCheckIds = new Set(session.questions
+      .filter(({ type }) => type === "long-answer" || type === "code-task")
+      .map(({ id }) => id));
+    const answers = session.answers.map((answer) => {
+      if (answer.isCorrect !== null) return answer;
+      const evaluation = evaluations?.get(answer.questionId);
+      const selfAssessment = selfCheckIds.has(answer.questionId) ? selfAssessments?.get(answer.questionId) : undefined;
+      if (!evaluation && selfAssessment === undefined) {
+        throw new Error(`Ответ на вопрос ${answer.questionId} ещё не проверен`);
+      }
+
+      const isCorrect = evaluation
+        ? ("provider" in evaluation ? evaluation.verdict === "passed" : evaluation.score >= passingEvaluationScore)
+        : selfAssessment === true;
+      const previous = progress[answer.questionId] ?? createInitialProgress(answer.questionId);
+      updatedProgress[answer.questionId] = updateQuestionProgress({
+        progress: previous,
+        isCorrect,
+        answeredAt: answer.answeredAt,
+      });
+      if (!evaluation) return { ...answer, selfAssessed: true as const, isCorrect };
+      return "provider" in evaluation
+        ? { ...answer, codeEvaluation: evaluation, isCorrect }
+        : { ...answer, evaluation, isCorrect };
+    });
+
+    const completedSession = completeQuizSession({ ...session, answers });
+
+    set({
+      activeSession: null,
+      progress: updatedProgress,
+      sessions: [completedSession, ...sessions],
+      sessionsCount: get().sessionsCount + 1,
+    });
+  },
+
+  goToQuestion: (index) => {
+    set((state) => {
+      const session = state.activeSession;
+
+      if (!session) return state;
+      if (index < 0 || index >= session.questions.length) return state;
+      if (index > session.answers.length) return state;
+
+      return { activeSession: { ...session, currentQuestionIndex: index } };
+    });
+  },
 
   // Добавляем прогресс для новых вопросов
   initializeProgress: () => {
@@ -104,6 +176,7 @@ export const useQuizStore = create<QuizStore>((set, get) => ({
   addSession: (session) => {
     set((state) => ({
       sessions: [session, ...state.sessions],
+      sessionsCount: state.sessionsCount + 1,
     }));
   },
 
@@ -171,11 +244,34 @@ export const useQuizStore = create<QuizStore>((set, get) => ({
         ...currentState.progress,
         [currentQuestion.id]: updatedProgress,
       },
-
-      sessions: result.completedSession
-        ? [result.completedSession, ...currentState.sessions]
-        : currentState.sessions,
     }));
+  },
+
+  // Закрытые вопросы проверяем сразу, остальные сохраняем до конца тренировки.
+  checkAndSubmitAnswer: (value) => {
+    const session = get().activeSession;
+
+    if (!session) {
+      throw new Error("Нет активного теста");
+    }
+
+    const currentQuestion = session.questions[session.currentQuestionIndex];
+
+    if (!currentQuestion) {
+      throw new Error("Текущий вопрос не найден");
+    }
+
+    const result = checkAnswer(currentQuestion, value);
+
+    if (result.isCorrect === null) {
+      const { activeSession } = submitQuizAnswer({ session, value, isCorrect: null });
+      const nextIndex = Math.min(session.currentQuestionIndex + 1, session.questions.length - 1);
+      set({ activeSession: { ...activeSession, currentQuestionIndex: nextIndex } });
+    } else {
+      get().submitAnswer(value, result.isCorrect);
+    }
+
+    return result;
   },
 
   // Отменяем текущий тест
