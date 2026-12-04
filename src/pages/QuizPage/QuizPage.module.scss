@@ -5,12 +5,29 @@
   flex: 1;
 }
 
+// Keep the screen shake inside the viewport, including the sticky quiz footer.
+:global(html):has(.page) {
+  overflow-x: clip;
+}
+
 /* Верхняя строка */
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.header .soundToggle {
+  width: var(--tap-size);
+  min-height: var(--tap-size);
+  padding: 0;
 }
 
 .backButton {
@@ -63,6 +80,83 @@
 }
 
 /* Вопрос */
+.questionViewport {
+  overflow-x: clip;
+  overflow-clip-margin: 4px;
+}
+
+.questionBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .questionBody[data-slide] {
+    --slide-offset: clamp(32px, 12vw, 72px);
+    animation: slideIn 210ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .questionBody[data-slide="backward"] {
+    --slide-offset: clamp(-72px, -12vw, -32px);
+  }
+}
+
+.wind {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--color-info);
+  animation: gust 920ms linear both;
+
+  svg {
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+  }
+
+  &[data-direction="forward"] svg { transform: scaleX(-1); }
+
+  path {
+    vector-effect: non-scaling-stroke;
+    stroke-width: 2px;
+    stroke-dasharray: 0.48 1.52;
+    animation: stream 760ms cubic-bezier(0.35, 0.03, 0.48, 1) both;
+  }
+
+  path:nth-child(2), path:nth-child(5) {
+    stroke-width: 1px;
+    animation-delay: 80ms;
+  }
+
+  path:nth-child(3) { animation-delay: 45ms; }
+  path:nth-child(4) { animation-delay: 110ms; }
+  path:nth-child(6) { animation-delay: 145ms; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wind { display: none; }
+}
+
+@keyframes slideIn {
+  from { transform: translateX(var(--slide-offset)); }
+  to { transform: translateX(0); }
+}
+
+@keyframes gust {
+  0%, 100% { opacity: 0; }
+  18%, 72% { opacity: 0.48; }
+}
+
+@keyframes stream {
+  from { stroke-dashoffset: 0.5; }
+  to { stroke-dashoffset: -1; }
+}
+
 .question {
   display: flex;
   flex-direction: column;

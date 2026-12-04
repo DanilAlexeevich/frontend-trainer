@@ -9,10 +9,13 @@ import {
   CircleX,
   Flag,
   LoaderCircle,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 
 import { QuestionRenderer } from "../../features/quiz/components/QuestionRenderer";
 import { CodeBlock } from "../../features/quiz/components/CodeBlock";
+import { useQuizSounds } from "../../features/quiz/useQuizSounds";
 import {
   quizEvaluationPath,
   readQuizReview,
@@ -23,6 +26,7 @@ import { ModeBadge } from "../../components/ModeBadge/ModeBadge";
 import { ProgressBar } from "../../components/ProgressBar/ProgressBar";
 import { useQuizStore } from "../../store/useQuizStore";
 import type { Question } from "../../types";
+import { QuizWind } from "./QuizWind";
 import styles from "./QuizPage.module.scss";
 
 const questionTypeLabels: Record<Question["type"], string> = {
@@ -48,6 +52,8 @@ type SelfCheck = NonNullable<ReturnType<typeof readQuizReview>> & {
 
 export function QuizPage() {
   const navigate = useNavigate();
+  const sounds = useQuizSounds();
+  const [slide, setSlide] = useState<"forward" | "backward">();
 
   const activeSession = useQuizStore((state) => state.activeSession);
   const latestSessionId = useQuizStore((state) => state.sessions[0]?.id);
@@ -196,9 +202,34 @@ export function QuizPage() {
     }
   }
 
+  function cueSlide(direction: "forward" | "backward") {
+    if (window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      setSlide(direction);
+    }
+    sounds.play("swipe");
+  }
+
+  function showVerdict(correct: boolean) {
+    sounds.play(correct ? "correct" : "incorrect");
+    if (correct || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    // The app shell also stays mounted across the last self-assessment.
+    document.getElementById("root")?.animate(
+      [0, -6, 5, -3, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+      { duration: 300, easing: "ease-out" },
+    );
+  }
+
+  function handleAnswer(value: string) {
+    const result = checkAndSubmitAnswer(value);
+    if (result.isCorrect !== null) showVerdict(result.isCorrect);
+    if (result.status === "pending" && !isLastQuestion) cueSlide("forward");
+  }
+
   const handlePrevious = () => {
     setCheckError("");
     goToQuestion(currentQuestionIndex - 1);
+    cueSlide("backward");
   };
 
   const handleNext = () => {
@@ -206,6 +237,7 @@ export function QuizPage() {
       void handleFinish();
     } else {
       goToQuestion(currentQuestionIndex + 1);
+      cueSlide("forward");
     }
   };
 
@@ -227,6 +259,7 @@ export function QuizPage() {
     if ((question?.type === "code-task" || question?.type === "long-answer") && submitted) {
       const isQuotaFallback = selfCheck.reason === "jdoodle_quota";
       const assess = (isCorrect: boolean) => {
+        showVerdict(isCorrect);
         const assessments = new Map(selfCheck.assessments);
         assessments.set(question.id, isCorrect);
         if (assessments.size === selfCheck.selfCheckQuestionIds.length) {
@@ -286,13 +319,26 @@ export function QuizPage() {
 
   return (
     <div className={styles.page}>
+      {slide && <QuizWind key={currentQuestion.id} direction={slide} onEnd={() => setSlide(undefined)} />}
       <header className={styles.header}>
         <Button variant="ghost" className={styles.exitButton} onClick={handleExit}>
           <ArrowLeft size={18} aria-hidden="true" />
           Выйти
         </Button>
 
-        <ModeBadge mode={mode} />
+        <div className={styles.headerActions}>
+          <ModeBadge mode={mode} />
+          <Button
+            variant="ghost"
+            className={styles.soundToggle}
+            aria-label="Звук в тесте"
+            aria-pressed={sounds.enabled}
+            title={sounds.enabled ? "Выключить звук" : "Включить звук"}
+            onClick={sounds.toggle}
+          >
+            {sounds.enabled ? <Volume2 size={20} /> : <VolumeX size={20} />}
+          </Button>
+        </div>
       </header>
 
       <section className={styles.progress}>
@@ -306,45 +352,47 @@ export function QuizPage() {
         <ProgressBar value={progress} label="Прогресс теста" />
       </section>
 
-      <section className={styles.question}>
-        <span className={styles.questionType}>
-          {currentQuestion.type === "code-output" && currentQuestion.language === "ts"
-            ? "Типы TypeScript"
-            : questionTypeLabels[currentQuestion.type]}
-        </span>
+      <div className={styles.questionViewport}>
+        <div key={currentQuestion.id} className={styles.questionBody} data-slide={slide}>
+          <section className={styles.question}>
+            <span className={styles.questionType}>
+              {currentQuestion.type === "code-output" && currentQuestion.language === "ts"
+                ? "Типы TypeScript"
+                : questionTypeLabels[currentQuestion.type]}
+            </span>
 
-        <h1 className={styles.prompt}>{currentQuestion.prompt}</h1>
-      </section>
+            <h1 className={styles.prompt}>{currentQuestion.prompt}</h1>
+          </section>
 
-      {/* key нужен, чтобы введённый текст не переносился между вопросами одного типа */}
-      <QuestionRenderer
-        key={currentQuestion.id}
-        question={currentQuestion}
-        answer={currentAnswer}
-        onAnswer={checkAndSubmitAnswer}
-      />
+          <QuestionRenderer
+            question={currentQuestion}
+            answer={currentAnswer}
+            onAnswer={handleAnswer}
+          />
 
-      {currentAnswer?.isCorrect === null && (
-        <p className={styles.pending}>Ответ отправлен.</p>
-      )}
+          {currentAnswer?.isCorrect === null && (
+            <p className={styles.pending}>Ответ отправлен.</p>
+          )}
 
-      {typeof currentAnswer?.isCorrect === "boolean" && (
-        <section
-          className={styles.feedback}
-          data-result={currentAnswer.isCorrect ? "correct" : "incorrect"}
-          aria-live="polite"
-        >
-          <h2 className={styles.feedbackTitle}>
-            {currentAnswer.isCorrect ? (
-              <CircleCheck size={20} aria-hidden="true" />
-            ) : (
-              <CircleX size={20} aria-hidden="true" />
-            )}
-            {currentAnswer.isCorrect ? "Верно" : "Неверно"}
-          </h2>
-          <p className={styles.explanation}>{currentQuestion.explanation}</p>
-        </section>
-      )}
+          {typeof currentAnswer?.isCorrect === "boolean" && (
+            <section
+              className={styles.feedback}
+              data-result={currentAnswer.isCorrect ? "correct" : "incorrect"}
+              aria-live="polite"
+            >
+              <h2 className={styles.feedbackTitle}>
+                {currentAnswer.isCorrect ? (
+                  <CircleCheck size={20} aria-hidden="true" />
+                ) : (
+                  <CircleX size={20} aria-hidden="true" />
+                )}
+                {currentAnswer.isCorrect ? "Верно" : "Неверно"}
+              </h2>
+              <p className={styles.explanation}>{currentQuestion.explanation}</p>
+            </section>
+          )}
+        </div>
+      </div>
 
       <footer className={styles.footer}>
         {checkError && <p className={styles.error} role="alert">{checkError}</p>}
