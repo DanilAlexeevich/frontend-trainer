@@ -340,21 +340,12 @@ console.log("role" in account, Object.hasOwn(account, "role"));`,
     explanation: "Promise.all отклонит общий промис при первой ошибке. Уже запущенные запросы продолжат выполняться, но общего массива с их вердиктами Promise.all не даст.",
   },
   {
-    id: "js-025",
+    id: "js-080",
     topicId: "javascript",
-    type: "code-output",
-    prompt: "Что напечатает последний обработчик then после вызова finally?",
-    code: `Promise.resolve("данные")
-  .finally(() => "очистка")
-  .then((value) => console.log(value));`,
-    options: [
-      { id: "a", text: "очистка" },
-      { id: "b", text: "данные" },
-      { id: "c", text: "undefined" },
-      { id: "d", text: "Ничего не напечатает" },
-    ],
-    correctOptionId: "b",
-    explanation: "Нормальное завершение finally сохраняет результат предыдущего промиса. Если обработчик finally бросит исключение или вернёт отклонённый промис, цепочка отклонится с новой причиной.",
+    type: "long-answer",
+    prompt: "Чем стрелочная функция отличается от обычной функции при работе с this?",
+    referenceAnswer: "Стрелочная функция берёт this из внешней области. У обычной функции значение this зависит от способа вызова.",
+    explanation: "Например, стрелочный колбэк внутри метода может использовать this этого метода. Вызов call или bind не задаст стрелочной функции другое this.",
   },
   {
     id: "js-026",
@@ -529,34 +520,23 @@ console.log(page, limit, query);`,
     explanation: "await внутри try даёт catch обработать и синхронное исключение, и отклонённый промис. После удачной попытки return завершает цикл.",
   },
   {
-    id: "js-034",
+    id: "js-081",
     topicId: "javascript",
     type: "code-task",
-    prompt: "Реализуй mapWithLimit(items, limit, worker). Обработай массив, ограничив число одновременных операций.",
+    language: "js",
+    prompt: "Реализуй isPalindrome(text). Проверь, читается ли слово одинаково слева направо и справа налево.",
     requirements: [
-      "limit — положительное целое число. Один раз вызови worker(item, index) для каждого элемента плотного массива.",
-      "Запускай операции по порядку элементов. Пока есть необработанные элементы, занимай свободное место сразу после завершения любой операции.",
-      "Верни промис с результатами в порядке исходного массива. Для [] верни промис с []. Считай, что worker всегда завершается успешно.",
+      "На входе строка из латинских букв. При сравнении игнорируй регистр и верни true или false.",
+      "Пустую строку и слово из одной буквы считай палиндромами. Например, для 'Level' ответ true, для 'hello' — false.",
     ],
-    starterCode: `async function mapWithLimit(items, limit, worker) {
+    starterCode: `function isPalindrome(text) {
   // Напиши решение
 }`,
-    referenceCode: `async function mapWithLimit(items, limit, worker) {
-  const results = new Array(items.length);
-  let next = 0;
-
-  async function takeItems() {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await worker(items[index], index);
-    }
-  }
-
-  const slots = Array.from({ length: Math.min(limit, items.length) }, takeItems);
-  await Promise.all(slots);
-  return results;
+    referenceCode: `function isPalindrome(text) {
+  const word = text.toLowerCase();
+  return word === word.split("").reverse().join("");
 }`,
-    explanation: "Запусти до limit независимых циклов. Каждый цикл берёт следующий свободный индекс и ждёт свою операцию. Запись результата по индексу сохраняет порядок даже при разной скорости операций.",
+    explanation: "Приведи буквы к одному регистру и сравни слово с его перевёрнутой копией. Другой вариант — сравнивать буквы с двух концов к середине.",
   },
   {
     id: "js-035",
@@ -649,36 +629,26 @@ console.log(items.join("-"), removed.join("-"));`,
     explanation: "splice(1, 2) удаляет два элемента начиная с индекса 1 и возвращает их. Исходный массив становится [«a», «d»], а удалённые элементы идут в исходном порядке: [«b», «c»].",
   },
   {
-    id: "js-041",
+    id: "js-082",
     topicId: "javascript",
     type: "code-task",
-    prompt: "Реализуй memoizeOne(fn). Обёртка должна запоминать результат только последнего успешного вызова.",
+    language: "js",
+    prompt: "Реализуй countWords(words). Подсчитай, сколько раз каждое слово встречается в массиве.",
     requirements: [
-      "Повторно верни сохранённый результат, если this и все аргументы совпадают с последним успешным вызовом по Object.is. Число аргументов тоже должно совпасть.",
-      "При промахе вызови fn с тем же this и аргументами и запомни результат. Значение undefined тоже можно кешировать.",
-      "Если fn бросает ошибку, пробрось её и сохрани предыдущую запись.",
+      "На входе массив строк. Сравнивай слова с учётом регистра.",
+      "Верни Map, где ключ — слово, а значение — число его появлений. Для [] верни пустую Map.",
     ],
-    starterCode: `function memoizeOne(fn) {
-  "use strict";
-  // Твой код
+    starterCode: `function countWords(words) {
+  // Напиши решение
 }`,
-    referenceCode: `function memoizeOne(fn) {
-  "use strict";
-  let lastCall;
-
-  return function (...args) {
-    if (lastCall && Object.is(lastCall.receiver, this) &&
-        args.length === lastCall.args.length &&
-        args.every((arg, index) => Object.is(arg, lastCall.args[index]))) {
-      return lastCall.value;
-    }
-
-    const value = fn.apply(this, args);
-    lastCall = { receiver: this, args, value };
-    return value;
-  };
+    referenceCode: `function countWords(words) {
+  const counts = new Map();
+  for (const word of words) {
+    counts.set(word, (counts.get(word) ?? 0) + 1);
+  }
+  return counts;
 }`,
-    explanation: "Одна запись хранит контекст, аргументы и возвращённое значение. Запись заменяется только после успешного вызова fn. Сравнение по Object.is различает +0 и −0 и считает NaN совпадающим с NaN.",
+    explanation: "За один проход обновляй счётчик соответствующего слова. Map позволяет одинаково обрабатывать любые строковые ключи.",
   },
   {
     id: "js-042",
@@ -711,55 +681,37 @@ console.log(items.join("-"), removed.join("-"));`,
     explanation: "Первый проход создаёт все узлы, второй связывает детей с родителями по id. Порядок добавления сохраняет порядок исходного массива. Нужны два прохода и O(n) дополнительной памяти.",
   },
   {
-    id: "js-043",
+    id: "js-083",
     topicId: "javascript",
     type: "code-task",
-    prompt: "Реализуй createEmitter(). Он должен возвращать объект с методами on(event, listener) и emit(event, ...args).",
+    language: "js",
+    prompt: "Реализуй firstUnique(text). Найди первую букву строки, которая встречается в ней ровно один раз.",
     requirements: [
-      "on подписывает функцию на событие со строковым именем и возвращает функцию отписки. Повторный вызов отписки ничего не меняет.",
-      "emit вызывает обработчики в порядке подписки и передаёт им ...args. Событие без подписчиков ничего не делает.",
-      "Две подписки одной функции считаются отдельными. Отписка удаляет только свою подписку.",
-      "Если подписки изменились внутри обработчика, это повлияет только на следующие вызовы emit. Текущий вызов использует список на момент начала.",
+      "На входе строка из строчных латинских букв. Верни саму букву, а если такой нет — null.",
+      "Например, для 'swiss' верни 'w'.",
     ],
-    starterCode: `function createEmitter() {
-  // Твой код
+    starterCode: `function firstUnique(text) {
+  // Напиши решение
 }`,
-    referenceCode: `function createEmitter() {
-  const subscriptions = new Map();
-
-  return {
-    on(event, listener) {
-      let handlers = subscriptions.get(event);
-      if (!handlers) {
-        handlers = new Set();
-        subscriptions.set(event, handlers);
-      }
-
-      const handler = (...args) => listener(...args);
-      handlers.add(handler);
-
-      return () => {
-        if (handlers.delete(handler) && handlers.size === 0) {
-          subscriptions.delete(event);
-        }
-      };
-    },
-    emit(event, ...args) {
-      for (const handler of [...(subscriptions.get(event) ?? [])]) {
-        handler(...args);
-      }
-    },
-  };
+    referenceCode: `function firstUnique(text) {
+  const counts = new Map();
+  for (const letter of text) {
+    counts.set(letter, (counts.get(letter) ?? 0) + 1);
+  }
+  for (const letter of text) {
+    if (counts.get(letter) === 1) return letter;
+  }
+  return null;
 }`,
-    explanation: "Отдельная обёртка хранит каждую подписку, даже если исходный обработчик один и тот же. Перед рассылкой список копируется, чтобы добавление и удаление подписок не меняло текущий обход.",
+    explanation: "Первый проход считает частоты. Во втором проходе проверь буквы в исходном порядке и остановись на первой с частотой один.",
   },
   {
-    id: "js-044",
+    id: "js-078",
     topicId: "javascript",
     type: "long-answer",
-    prompt: "Отменяет ли Promise.race проигравшую операцию? Объясни на примере fetch, для которого нужен таймаут.",
-    referenceAnswer: "Promise.race завершится с ошибкой таймера, но исходный fetch может продолжиться. Нужно передать fetch сигнал AbortController и при достижении таймаута вызвать controller.abort(). Если запрос завершился раньше, таймер стоит очистить.",
-    explanation: "Promise.race выбирает промис, который первым завершился, но не управляет работой остальных. Для отмены нужен механизм самой операции. У fetch для этого есть AbortSignal.",
+    prompt: "Чем отличается последовательное ожидание двух независимых запросов от их параллельного запуска с Promise.all?",
+    referenceAnswer: "Если второй запрос запустить после await первого, его начало будет отложено. Можно сначала запустить оба и передать их промисы в Promise.all. Результаты придут в порядке исходного массива, а отклонение одного промиса отклонит общий промис.",
+    explanation: "Promise.all сам не запускает функции. Вызовы fetch или других функций создают операции, а Promise.all ожидает их результаты.",
   },
   {
     id: "js-045",
@@ -786,67 +738,48 @@ demo();`,
     explanation: "var внутри if имеет область видимости всей функции. let ограничен блоком if. Снаружи имя second не разрешается, и typeof для необъявленного имени возвращает строку «undefined».",
   },
   {
-    id: "js-046",
-    topicId: "javascript",
-    type: "code-output",
-    prompt: "Какое значение вернёт read(), когда return есть и в try, и в finally?",
-    code: `function read() {
-  try {
-    return "из try";
-  } finally {
-    return "из finally";
-  }
-}
-
-console.log(read());`,
-    options: [
-      { id: "a", text: "из try" },
-      { id: "b", text: "из finally" },
-      { id: "c", text: "undefined" },
-      { id: "d", text: "Возникнет SyntaxError" },
-    ],
-    correctOptionId: "b",
-    explanation: "Блок finally выполняется перед выходом из try. Если в finally есть свой return, он заменяет уже подготовленный результат. Если finally завершится обычным образом, сохранится результат из try.",
-  },
-  {
-    id: "js-047",
-    topicId: "javascript",
-    type: "code-output",
-    prompt: "Что выведет массив строк после map(parseInt)? Учти, какие аргументы map передаёт функции.",
-    code: `const result = ["10", "10", "10"].map(parseInt);
-console.log(result.join(" "));`,
-    options: [
-      { id: "a", text: "10 10 10" },
-      { id: "b", text: "10 NaN 10" },
-      { id: "c", text: "10 NaN 2" },
-      { id: "d", text: "10 10 2" },
-    ],
-    correctOptionId: "c",
-    explanation: "map передаёт в функцию значение и индекс. parseInt принимает индекс за основание. Основание 0 даёт обычный разбор «10», основание 1 недопустимо, а «10» в двоичной системе равно 2. Для десятичного разбора используй text => parseInt(text, 10).",
-  },
-  {
-    id: "js-048",
-    topicId: "javascript",
-    type: "code-output",
-    prompt: "Что выведет код для строки из одних пробелов? Сравни результат Number.isFinite до и после преобразования строки в число.",
-    code: `const input = "  ";
-console.log(Number(input), Number.isFinite(input), Number.isFinite(Number(input)));`,
-    options: [
-      { id: "a", text: "NaN false false" },
-      { id: "b", text: "0 true true" },
-      { id: "c", text: "NaN true false" },
-      { id: "d", text: "0 false true" },
-    ],
-    correctOptionId: "d",
-    explanation: "Number превращает строку из одних пробелов в 0. Number.isFinite принимает конечные числа без преобразования, поэтому строка даёт false, а 0 — true. Если пустой ввод недопустим, проверяй его перед преобразованием.",
-  },
-  {
-    id: "js-049",
+    id: "js-068",
     topicId: "javascript",
     type: "long-answer",
-    prompt: "Как ведёт себя импортированная из ES-модуля переменная, если исходный модуль меняет её значение? Может ли импортирующий код сам переназначить эту переменную?",
-    referenceAnswer: "Именованный импорт в ES-модуле связан с переменной исходного модуля. Когда исходный модуль меняет её, следующий доступ через импорт даёт новое значение. Напрямую переназначить импортированную переменную в другом модуле нельзя.",
-    explanation: "Например, модуль экспортирует let count и функцию increment(). После вызова increment() импортированное имя count покажет новое число. Отдельная переменная const saved = count сохранит число на момент присваивания.",
+    prompt: "Какие значения считаются ложными в условиях JavaScript? Считаются ли пустой массив и пустой объект ложными?",
+    referenceAnswer: "К ложным относятся false, 0 (включая -0), 0n, пустая строка, null, undefined и NaN. Пустые массив и объект истинны.",
+    explanation: "Например, if ([]) выполнит ветку. Чтобы проверить, пуст ли массив, нужно проверить его length.",
+  },
+  {
+    id: "js-069",
+    topicId: "javascript",
+    type: "single-choice",
+    prompt: "Чем map отличается от forEach? Какой метод выбрать, если нужен новый массив результатов?",
+    options: [
+      { id: "a", text: "forEach возвращает массив результатов, а map меняет исходный массив" },
+      { id: "b", text: "Оба метода возвращают только последний результат" },
+      { id: "c", text: "map возвращает новый массив результатов, forEach выполняет колбэк для элементов и возвращает undefined" },
+      { id: "d", text: "map предназначен только для чисел, а forEach — для строк" },
+    ],
+    correctOptionId: "c",
+    explanation: "Например, для массива цен после скидки удобен map. Для простого вывода каждой цены в консоль можно использовать forEach.",
+  },
+  {
+    id: "js-070",
+    topicId: "javascript",
+    type: "single-choice",
+    prompt: "Как надёжно проверить, что значение является массивом?",
+    options: [
+      { id: "a", text: "Array.isArray(value)" },
+      { id: "b", text: "typeof value === 'array'" },
+      { id: "c", text: "typeof value === 'object'" },
+      { id: "d", text: "Boolean(value.length)" },
+    ],
+    correctOptionId: "a",
+    explanation: "Массив — разновидность объекта, поэтому typeof для него вернёт 'object'. Array.isArray отличает массивы от обычных объектов.",
+  },
+  {
+    id: "js-071",
+    topicId: "javascript",
+    type: "long-answer",
+    prompt: "Чем именованный экспорт ES-модуля отличается от экспорта по умолчанию? Как выглядит импорт в каждом случае?",
+    referenceAnswer: "Именованные экспорты импортируют по именам в фигурных скобках, при необходимости используя as. У модуля может быть один экспорт по умолчанию, при импорте его локальное имя выбирают без фигурных скобок.",
+    explanation: "Например, import Button from './Button.js' получает экспорт по умолчанию, а import { formatDate } from './dates.js' — именованный.",
   },
   {
     id: "js-050",
@@ -857,43 +790,38 @@ console.log(Number(input), Number.isFinite(input), Number.isFinite(Number(input)
     explanation: "Ошибка возникает из-за представления чисел, а не из-за оператора сравнения. При чтении денежных десятичных строк сначала разбирай целую и дробную часть или используй десятичную арифметику.",
   },
   {
-    id: "js-051",
+    id: "js-072",
     topicId: "javascript",
     type: "code-output",
-    prompt: "Что окажется в объекте после Object.fromEntries, если ключ встретился дважды?",
-    code: `const sizes = Object.fromEntries([
-  ["card", 10],
-  ["modal", 20],
-  ["card", 30],
-]);
-
-console.log(sizes.card, sizes.modal);`,
+    prompt: "Какие значения выведет код для отсутствующего свойства и для явно заданного пустого значения?",
+    language: "js",
+    code: `const user = { city: null };
+console.log(user.name, user.city);`,
     options: [
-      { id: "a", text: "10 20" },
-      { id: "b", text: "30 20" },
-      { id: "c", text: "30 undefined" },
-      { id: "d", text: "Возникнет TypeError" },
+      { id: "a", text: "null null" },
+      { id: "b", text: "undefined null" },
+      { id: "c", text: "undefined undefined" },
+      { id: "d", text: "null undefined" },
     ],
     correctOptionId: "b",
-    explanation: "Object.fromEntries обходит пары по порядку. Повторная запись ключа card заменяет его значение на 30. Значение modal остаётся 20.",
+    explanation: "У объекта нет свойства name, поэтому чтение даёт undefined. Свойство city существует и содержит null.",
   },
   {
-    id: "js-052",
+    id: "js-073",
     topicId: "javascript",
     type: "code-output",
-    prompt: "Сколько раз map вызовет колбэк для массива Array(3) и какой длины будет результат?",
-    code: `let calls = 0;
-const numbers = Array(3).map(() => ++calls);
-
-console.log(calls, numbers.length);`,
+    prompt: "Что вернёт find, если условию подходят несколько элементов массива?",
+    language: "js",
+    code: `const numbers = [3, 8, 4, 9];
+console.log(numbers.find(n => n % 2 === 0));`,
     options: [
-      { id: "a", text: "0 0" },
-      { id: "b", text: "3 3" },
-      { id: "c", text: "0 3" },
-      { id: "d", text: "1 3" },
+      { id: "a", text: "1" },
+      { id: "b", text: "[8, 4]" },
+      { id: "c", text: "8" },
+      { id: "d", text: "4" },
     ],
     correctOptionId: "c",
-    explanation: "Array(3) создаёт массив длины 3 с пустыми позициями. map пропускает позиции без элементов и сохраняет длину. Чтобы сразу вычислить три элемента, подойдёт Array.from({ length: 3 }, (_, index) => index).",
+    explanation: "find возвращает первый подходящий элемент в порядке обхода. Для индекса первого совпадения есть findIndex, а для всех подходящих элементов — filter.",
   },
   {
     id: "js-053",
@@ -904,12 +832,12 @@ console.log(calls, numbers.length);`,
     explanation: "every проверяет, что все переданные элементы подходят. some проверяет наличие хотя бы одного подходящего элемента. Подмена every на some разрешила бы отправку с частью невалидных строк.",
   },
   {
-    id: "js-054",
+    id: "js-074",
     topicId: "javascript",
     type: "long-answer",
-    prompt: "Почему две одинаковые на вид строки Unicode могут различаться при сравнении через ===? Как сравнить одну и ту же букву, записанную в составной и разложенной форме?",
-    referenceAnswer: "JavaScript сравнивает последовательности кодовых единиц. Визуально одинаковая буква может иметь разные последовательности. Нормализуй обе строки через normalize(\"NFC\"), затем сравни результат.",
-    explanation: "NFC приводит канонически эквивалентные последовательности к единому виду там, где это предусмотрено Unicode. Сравнение регистра или превращение разных букв в одну — отдельные правила поиска.",
+    prompt: "Чем примитивные значения отличаются от объектов при присваивании и передаче в функцию?",
+    referenceAnswer: "В JavaScript аргументы и присваиваемые значения передаются по значению. У примитивов копируется само значение, у объектов копируется ссылка, поэтому две переменные могут указывать на один объект.",
+    explanation: "Изменение поля через одну ссылку видно через другую. Переприсваивание параметра функции новому объекту не меняет переменную вызывающего кода.",
   },
   {
     id: "js-055",
@@ -926,18 +854,18 @@ console.log(calls, numbers.length);`,
     explanation: "bind возвращает новую вызываемую функцию с закреплённым this. call и apply запускают метод сразу. Сохранение обычного метода в отдельную переменную не привязывает исходный объект.",
   },
   {
-    id: "js-056",
+    id: "js-079",
     topicId: "javascript",
     type: "single-choice",
-    prompt: "Какой метод Promise вернёт первый успешный результат из нескольких промисов, даже если один из них раньше завершится ошибкой?",
+    prompt: "Какие состояния может иметь промис в JavaScript?",
     options: [
-      { id: "a", text: "Promise.race" },
-      { id: "b", text: "Promise.all" },
-      { id: "c", text: "Promise.any" },
-      { id: "d", text: "Promise.allSettled" },
+      { id: "a", text: "started, paused и stopped" },
+      { id: "b", text: "created и resolved, без отдельного состояния ошибки" },
+      { id: "c", text: "pending, fulfilled и rejected" },
+      { id: "d", text: "sync, async и deferred" },
     ],
     correctOptionId: "c",
-    explanation: "Promise.any выполняется при первом успешном результате. AggregateError возникает только если все входные промисы отклонились. Promise.race реагирует на первое завершение, в том числе на отказ.",
+    explanation: "Пока результат неизвестен, промис находится в состоянии pending. После успешного завершения или отклонения его итоговое состояние уже не меняется.",
   },
   {
     id: "js-057",
@@ -965,49 +893,45 @@ console.log(calls, numbers.length);`,
     explanation: "JSON.stringify не поддерживает циклические ссылки. Дата при обычной JSON-сериализации становится строкой. structuredClone подходит для поддерживаемых типов данных, но не клонирует функции и DOM-узлы.",
   },
   {
-    id: "js-059",
+    id: "js-075",
     topicId: "javascript",
     type: "single-choice",
-    prompt: "Какую коллекцию использовать для дополнительных данных об объектах, если эти данные должны освобождаться вместе с объектом?",
+    prompt: "Как JavaScript ищет свойство объекта, если у самого объекта такого свойства нет?",
     options: [
-      { id: "a", text: "Map" },
-      { id: "b", text: "Обычный объект" },
-      { id: "c", text: "WeakMap" },
-      { id: "d", text: "Set" },
+      { id: "a", text: "Ищет свойство только в глобальном объекте" },
+      { id: "b", text: "Сразу выбрасывает ReferenceError" },
+      { id: "c", text: "Переходит по цепочке прототипов, пока не найдёт свойство или не дойдёт до null" },
+      { id: "d", text: "Добавляет отсутствующее свойство со значением null" },
     ],
     correctOptionId: "c",
-    explanation: "WeakMap позволяет связать значение с объектом, не препятствуя сборке ключа сборщиком мусора. У WeakMap нет обычного перебора ключей и предсказуемого момента удаления записи.",
+    explanation: "Поэтому массив получает методы вроде map из Array.prototype. Собственное свойство с тем же именем перекроет унаследованное.",
   },
   {
-    id: "js-060",
+    id: "js-076",
     topicId: "javascript",
     type: "code-output",
-    prompt: "Что вернут два вызова next() у этого генератора?",
-    code: `function* ids() {
-  yield 7;
-  return 9;
+    prompt: "Что будет выведено при вызове функции без return?",
+    language: "js",
+    code: `function total(a, b) {
+  const sum = a + b;
 }
-
-const iterator = ids();
-const first = iterator.next();
-const second = iterator.next();
-console.log(first.value, first.done, second.value, second.done);`,
+console.log(total(2, 3));`,
     options: [
-      { id: "a", text: "7 false 9 true" },
-      { id: "b", text: "7 true 9 false" },
-      { id: "c", text: "7 false undefined true" },
-      { id: "d", text: "9 false 7 true" },
+      { id: "a", text: "5" },
+      { id: "b", text: "null" },
+      { id: "c", text: "undefined" },
+      { id: "d", text: "NaN" },
     ],
-    correctOptionId: "a",
-    explanation: "yield приостанавливает генератор с done: false. Следующий next продолжает выполнение до return. У результата завершения done: true, а value содержит возвращённое значение.",
+    correctOptionId: "c",
+    explanation: "Локальная переменная sum получает число 5. Чтобы передать его вызывающему коду, нужно написать return sum.",
   },
   {
-    id: "js-061",
+    id: "js-077",
     topicId: "javascript",
     type: "long-answer",
-    prompt: "Как организовать очередь на массиве, чтобы добавлять задачи в конец и забирать из начала без постоянных вызовов shift()?",
-    referenceAnswer: "Храни индекс первого необработанного элемента. Добавляй новые задачи через push, а при извлечении читай элемент по индексу и увеличивай индекс. Освобождай использованные ссылки, а массив периодически уплотняй или используй кольцевой буфер.",
-    explanation: "Индекс позволяет читать первый элемент очереди без перенумерации хвоста. Обнуление обработанных ячеек освобождает ссылки, а уплотнение ограничивает размер массива при длительной работе.",
+    prompt: "Чем стек отличается от очереди? Приведи по одному примеру использования.",
+    referenceAnswer: "В стеке первым извлекают последний добавленный элемент (LIFO), в очереди — самый ранний из оставшихся (FIFO). Стек подходит для истории отмены действий, очередь — для обработки заявок по порядку.",
+    explanation: "Для стека на массиве подходят push и pop. При выборе структуры для очереди важно учитывать, как часто элементы извлекают из начала.",
   },
   {
     id: "js-062",
@@ -1119,69 +1043,44 @@ console.log(first.value, first.done, second.value, second.done);`,
     explanation: "reduceRight начинает справа и передаёт результат каждой функции следующей слева. Переданное значение служит начальным аккумулятором, поэтому пустой список даёт функцию тождества.",
   },
   {
-    id: "js-066",
+    id: "js-084",
     topicId: "javascript",
     type: "code-task",
-    prompt: "Реализуй promisifyNode(fn). Преврати функцию с завершающим callback(error, value) в функцию, возвращающую промис.",
+    language: "js",
+    prompt: "Реализуй sumCart(items). Посчитай стоимость корзины с учётом количества каждого товара.",
     requirements: [
-      "Передай исходные аргументы и callback последним аргументом. Сохрани this при вызове fn.",
-      "При null или undefined в error выполни промис со значением value. Иначе отклони его с переданной ошибкой.",
-      "Если fn бросает исключение до вызова callback, промис должен отклониться с этим исключением.",
+      "Каждый элемент имеет целочисленные поля price (цена в копейках) и quantity (количество), оба неотрицательные.",
+      "Верни сумму в копейках. У пустой корзины сумма 0. Все суммы помещаются в безопасное целое число.",
     ],
-    starterCode: `function promisifyNode(fn) {
-  "use strict";
-  // Твой код
+    starterCode: `function sumCart(items) {
+  // Напиши решение
 }`,
-    referenceCode: `function promisifyNode(fn) {
-  "use strict";
-
-  return function (...args) {
-    return new Promise((resolve, reject) => {
-      fn.call(this, ...args, (error, value) => {
-        if (error === null || error === undefined) resolve(value);
-        else reject(error);
-      });
-    });
-  };
+    referenceCode: `function sumCart(items) {
+  return items.reduce((total, item) => total + item.price * item.quantity, 0);
 }`,
-    explanation: "Добавленный callback связывает результат исходной функции с resolve или reject. Синхронное исключение внутри исполнителя new Promise автоматически превращается в отклонение.",
+    explanation: "Стоимость каждой позиции равна цене, умноженной на количество. При сложении целых копеек не нужно округлять промежуточные суммы.",
   },
   {
-    id: "js-067",
+    id: "js-085",
     topicId: "javascript",
     type: "code-task",
-    prompt: "Реализуй createLRUCache(capacity). Кеш ограниченного размера должен удалять ключ, которым дольше всего не пользовались.",
+    language: "js",
+    prompt: "Реализуй uniqueById(items). Удали повторяющиеся записи из массива объектов по полю id.",
     requirements: [
-      "capacity — положительное целое число. Ключи — строки, значения могут быть любыми, кроме undefined.",
-      "Верни объект с get(key) и set(key, value). get отсутствующего ключа возвращает undefined.",
-      "Успешный get и любой set делают ключ самым недавно использованным. set существующего ключа обновляет значение без добавления записи.",
-      "Если после вставки записей больше capacity, удали наименее недавно использованную.",
+      "id — число. Оставь первое появление каждого id и сохрани исходный порядок.",
+      "Верни новый массив без изменения исходного. Для [] верни [].",
     ],
-    starterCode: `function createLRUCache(capacity) {
-  // Твой код
+    starterCode: `function uniqueById(items) {
+  // Напиши решение
 }`,
-    referenceCode: `function createLRUCache(capacity) {
-  const entries = new Map();
-
-  return {
-    get(key) {
-      if (!entries.has(key)) return undefined;
-
-      const value = entries.get(key);
-      entries.delete(key);
-      entries.set(key, value);
-      return value;
-    },
-    set(key, value) {
-      entries.delete(key);
-      entries.set(key, value);
-
-      if (entries.size > capacity) {
-        entries.delete(entries.keys().next().value);
-      }
-    },
-  };
+    referenceCode: `function uniqueById(items) {
+  const seen = new Set();
+  return items.filter(item => {
+    if (seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
 }`,
-    explanation: "Map обходит ключи в порядке вставки. Чтобы перенести существующий ключ в конец, удали и вставь его снова. При переполнении первый ключ будет самым старым по использованию.",
+    explanation: "Запоминай уже встреченные id в Set. Объекты с одинаковым id могут различаться по другим полям, поэтому в множестве нужно хранить именно id.",
   },
 ];

@@ -1,4 +1,140 @@
 const suites = {
+  "js-081": {
+    entryPoint: "isPalindrome",
+    tests: [
+      {
+        name: "Палиндромы разной длины",
+        run: `(solve) => {
+          assert.equal(solve("Level"), true);
+          assert.equal(solve("aBBa"), true);
+        }`,
+      },
+      {
+        name: "Слова с несовпадающей парой",
+        run: `(solve) => {
+          assert.equal(solve("hello"), false);
+          assert.equal(solve("abca"), false);
+        }`,
+      },
+      {
+        name: "Пустая строка и одна буква",
+        run: `(solve) => {
+          assert.equal(solve(""), true);
+          assert.equal(solve("X"), true);
+        }`,
+      },
+    ],
+  },
+  "js-082": {
+    entryPoint: "countWords",
+    tests: [
+      {
+        name: "Повторяющиеся слова",
+        run: `(solve) => {
+          const result = solve(["кот", "дом", "кот"]);
+          assert.equal(result.size, 2);
+          assert.equal(result.get("кот"), 2);
+          assert.equal(result.get("дом"), 1);
+        }`,
+      },
+      {
+        name: "Регистр и специальные имена",
+        run: `(solve) => {
+          const result = solve(["A", "a", "__proto__"]);
+          assert.equal(result.size, 3);
+          for (const word of ["A", "a", "__proto__"]) assert.equal(result.get(word), 1);
+        }`,
+      },
+      {
+        name: "Пустой массив",
+        run: `(solve) => {
+          const result = solve([]);
+          assert.equal(Object.prototype.toString.call(result), "[object Map]");
+          assert.equal(result.size, 0);
+        }`,
+      },
+    ],
+  },
+  "js-083": {
+    entryPoint: "firstUnique",
+    tests: [
+      {
+        name: "Порядок букв",
+        run: `(solve) => {
+          assert.equal(solve("swiss"), "w");
+          assert.equal(solve("aabbcd"), "c");
+        }`,
+      },
+      {
+        name: "Нет уникальных букв",
+        run: `(solve) => {
+          assert.equal(solve("aabb"), null);
+          assert.equal(solve(""), null);
+        }`,
+      },
+      {
+        name: "Одна буква и конец строки",
+        run: `(solve) => {
+          assert.equal(solve("a"), "a");
+          assert.equal(solve("ababc"), "c");
+        }`,
+      },
+    ],
+  },
+  "js-084": {
+    entryPoint: "sumCart",
+    tests: [
+      {
+        name: "Несколько товаров",
+        run: `(solve) => {
+          assert.equal(solve([{price: 99, quantity: 3}, {price: 205, quantity: 2}]), 707);
+        }`,
+      },
+      {
+        name: "Пустая корзина",
+        run: `(solve) => {
+          assert.equal(solve([]), 0);
+        }`,
+      },
+      {
+        name: "Нулевая цена или количество",
+        run: `(solve) => {
+          assert.equal(solve([{price: 100, quantity: 0},{price: 0, quantity: 4},{price: 75, quantity: 1}]), 75);
+        }`,
+      },
+    ],
+  },
+  "js-085": {
+    entryPoint: "uniqueById",
+    tests: [
+      {
+        name: "Первое появление каждого id",
+        run: `(solve) => {
+          const items = [{ id: 2, name: "A" }, { id: 1, name: "B" }, { id: 2, name: "C" }];
+          const expected = structuredClone(items.slice(0, 2));
+          assert.deepStrictEqual(structuredClone(solve(items)), expected);
+          assert.equal(items.length, 3);
+        }`,
+      },
+      {
+        name: "Новый массив без изменений входа",
+        run: `(solve) => {
+          const items = Object.freeze([{ id: 1 }, { id: 0 }]);
+          const result = solve(items);
+          assert.ok(Array.isArray(result));
+          assert.notEqual(result, items);
+          assert.deepStrictEqual(structuredClone(result), items);
+        }`,
+      },
+      {
+        name: "Пустой массив и одинаковые id",
+        run: `(solve) => {
+          assert.deepStrictEqual(structuredClone(solve([])), []);
+          assert.deepStrictEqual(structuredClone(solve([{ id: 0 }, { id: 0 }])), [{ id: 0 }]);
+        }`,
+      },
+    ],
+  },
   "js-005": {
     entryPoint: "myPromiseAll",
     tests: [

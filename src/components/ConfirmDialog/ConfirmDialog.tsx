@@ -11,7 +11,7 @@ type ConfirmDialogProps = {
   onConfirm: () => void;
   onCancel: () => void;
 };
-
+  
 export function ConfirmDialog({
   open,
   title,

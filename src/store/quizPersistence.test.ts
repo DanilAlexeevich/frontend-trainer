@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 import type { QuizSession } from "../types";
 import { connectQuizPersistence } from "./quizPersistence";
 import { useQuizStore } from "./useQuizStore";
+import { createInitialProgress } from "../features/quiz/utils/createInitialProgress";
 
 const previous: QuizSession = {
   id: "previous",
@@ -13,6 +14,44 @@ const previous: QuizSession = {
   percentage: 100,
   results: [],
 };
+
+it("starts replacement questions fresh and keeps learned questions across reloads", async () => {
+  const oldId = "react-029";
+  const replacementId = "react-076";
+  const learned = { ...createInitialProgress("js-001"), totalAttempts: 3, totalCorrect: 3, category: "easy" as const };
+  const retired = { ...learned, questionId: oldId };
+  let progress = { [oldId]: retired, [learned.questionId]: learned };
+  const request = vi.fn<typeof fetch>(async (_url, init) => {
+    if (init?.method === "PUT") {
+      progress = JSON.parse(String(init.body)).progress;
+      return Response.json({ revision: 6 });
+    }
+    return Response.json({ revision: 5, state: { progress, activeSession: null }, latestSession: previous, sessionsCount: 1 });
+  });
+  vi.stubGlobal("fetch", request);
+  vi.stubGlobal("window", new EventTarget());
+  const status = vi.fn();
+  let connection = connectQuizPersistence(status);
+  try {
+    await vi.waitFor(() => expect(status).toHaveBeenLastCalledWith("ready"));
+    const state = useQuizStore.getState();
+    expect(state.progress[oldId]).toBeUndefined();
+    expect(state.progress[replacementId]).toEqual(createInitialProgress(replacementId));
+    expect(state.progress[learned.questionId]).toEqual(learned);
+    state.recordAnswer(replacementId, true);
+    await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+    connection.disconnect();
+    status.mockClear();
+    connection = connectQuizPersistence(status);
+    await vi.waitFor(() => expect(status).toHaveBeenLastCalledWith("ready"));
+    expect(useQuizStore.getState().progress[replacementId].totalAttempts).toBe(1);
+    expect(useQuizStore.getState().sessions).toEqual([previous]);
+  } finally {
+    connection.disconnect();
+    useQuizStore.setState(useQuizStore.getInitialState(), true);
+    vi.unstubAllGlobals();
+  }
+});
 
 it("loads the latest result and sends only newly completed sessions", async () => {
   const request = vi.fn<typeof fetch>()

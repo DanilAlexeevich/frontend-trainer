@@ -38,6 +38,18 @@ function geminiResponse(evaluations: unknown[]) {
   });
 }
 
+it("can still grade the original prompt when an unfinished quiz contains a retired question", async () => {
+  const questionId = "react-029";
+  const review = { ...essayReview, questionId };
+  const provider = vi.fn<typeof fetch>().mockResolvedValue(geminiResponse([review]));
+  vi.stubGlobal("fetch", provider);
+  const api = createQuizEvaluationApi({ apiKey: "test-key" });
+  expect(await request(api, { ...submission, answers: [{ questionId, answer: "Обновление списка можно отложить." }] }))
+    .toEqual({ status: 200, body: { evaluations: [review] } });
+  const payload = JSON.parse(String(provider.mock.calls[0][1]?.body));
+  expect(JSON.parse(payload.contents[0].parts[0].text)[0].prompt).toContain("useTransition");
+});
+
 it("sends code only to JDoodle in one run, preserves metrics, and reuses both providers' results", async () => {
   const fetchProviders = vi.fn<typeof fetch>(async (input) => {
     if (String(input).includes("googleapis.com")) return geminiResponse([{ ...essayReview, extra: "discard" }]);

@@ -9,8 +9,13 @@ export type SaveStatus =
   | "save-error"
   | "conflict";
 
+function progressForCurrentBank(saved: StoredQuizState["progress"] = {}): StoredQuizState["progress"] {
+  const initial = useQuizStore.getInitialState().progress;
+  return Object.fromEntries(Object.entries(initial).map(([id, fresh]) => [id, saved[id] ?? fresh]));
+}
+
 function snapshot({ progress, activeSession }: StoredQuizState): StoredQuizState {
-  return { progress, activeSession };
+  return { progress: progressForCurrentBank(progress), activeSession };
 }
 
 export function connectQuizPersistence(onStatus: (status: SaveStatus) => void) {
@@ -80,10 +85,7 @@ export function connectQuizPersistence(onStatus: (status: SaveStatus) => void) {
 
       useQuizStore.setState({
         activeSession: result.state?.activeSession ?? null,
-        progress: {
-          ...useQuizStore.getInitialState().progress,
-          ...result.state?.progress,
-        },
+        progress: progressForCurrentBank(result.state?.progress),
         sessions: result.latestSession ? [result.latestSession] : [],
         sessionsCount: result.sessionsCount,
       });

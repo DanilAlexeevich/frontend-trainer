@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { questions } from "../src/data/questions.ts";
+import { retiredReviewQuestions } from "./retiredReviewQuestions.ts";
 import type { QuestionEvaluation } from "../src/types/index.ts";
 import {
   evaluationAnswerMaxLength,
@@ -55,7 +56,7 @@ type EvaluationResponse =
   | { status: 200; body: EvaluationBatch }
   | { status: 429 | 502 | 503; body: { error: string } };
 
-const questionsById = new Map(questions.map((question) => [question.id, question]));
+const questionsById = new Map([...retiredReviewQuestions, ...questions].map((question) => [question.id, question]));
 const unavailable = {
   status: 502,
   body: { error: "evaluation_unavailable" },
