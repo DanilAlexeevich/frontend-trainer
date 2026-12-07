@@ -211,27 +211,18 @@ const person: Named = fromApi;`,
     explanation: "Обычный массив подходит туда, где нужен доступ только на чтение. Через readonly string[] компилятор разрешает читать элементы и вызывать немутирующие методы, а push недоступен.",
   },
   {
-    id: "ts-016",
+    id: "ts-050",
     topicId: "javascript",
-    type: "code-output",
-    prompt: "Делает ли Partial необязательными вложенные поля? Определи, примет ли TypeScript показанное обновление адреса.",
-    language: "ts",
-    code: `type Profile = {
-  name: string;
-  address: { city: string; zip: string };
-};
-
-const patch: Partial<Profile> = {
-  address: { city: "Казань" },
-};`,
+    type: "single-choice",
+    prompt: "Зачем в TypeScript нужен тип Partial<T>?",
     options: [
-      { id: "a", text: "Примет, Partial делает необязательными все вложенные поля" },
-      { id: "b", text: "Не примет, потому что отсутствует name" },
-      { id: "c", text: "Не примет, потому что отсутствует address.zip" },
-      { id: "d", text: "Примет, потому что address — объект" },
+      { id: "a", text: "Он выбирает одно свойство по имени" },
+      { id: "b", text: "Он делает каждое свойство типа T необязательным" },
+      { id: "c", text: "Он делает все свойства доступными только для чтения" },
+      { id: "d", text: "Он удаляет из типа необязательные свойства" },
     ],
-    correctOptionId: "c",
-    explanation: "Partial делает необязательными только поля самого Profile. Если address передан, его тип по-прежнему требует и city, и zip. Частичное обновление адреса нужно описать отдельно.",
+    correctOptionId: "b",
+    explanation: "Например, Partial<Profile> удобно использовать для объекта изменений профиля, когда пользователь меняет только имя. Тип значения самого поля при этом сохраняется.",
   },
   {
     id: "ts-038",
@@ -376,21 +367,18 @@ let taskStatus: TaskStatus;`,
     explanation: "import type вносит имя в пространство типов и удаляется из выходного JavaScript. Через такой импорт нельзя использовать класс как значение, например писать new User() или instanceof User.",
   },
   {
-    id: "ts-027",
+    id: "ts-051",
     topicId: "javascript",
-    type: "code-output",
-    prompt: "Какие роли допустимы для EditableRole?",
-    language: "ts",
-    code: `type Role = "admin" | "editor" | "guest";
-type EditableRole = Exclude<Role, "guest">;`,
+    type: "single-choice",
+    prompt: "Что означает запись string[] в TypeScript?",
     options: [
-      { id: "a", text: "Только \"guest\"" },
-      { id: "b", text: "\"admin\" | \"editor\"" },
-      { id: "c", text: "\"admin\" | \"editor\" | \"guest\"" },
-      { id: "d", text: "never" },
+      { id: "a", text: "Массив, элементы которого должны быть строками" },
+      { id: "b", text: "Кортеж ровно из одной строки" },
+      { id: "c", text: "Строку, которую можно читать по индексу" },
+      { id: "d", text: "Объект с любыми значениями и строковыми ключами" },
     ],
-    correctOptionId: "b",
-    explanation: "Exclude удаляет из объединения варианты, совместимые со вторым аргументом. Здесь исключается гостевая роль, а admin и editor остаются.",
+    correctOptionId: "a",
+    explanation: "Например, массив ['Анна', 'Игорь'] подходит для string[]. При попытке добавить число TypeScript укажет на несовместимый тип.",
   },
   {
     id: "ts-046",
