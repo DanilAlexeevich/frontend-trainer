@@ -39,6 +39,7 @@ const questionTypeLabels: Record<Question["type"], string> = {
 };
 
 const evaluationErrors: Record<string, string> = {
+  gemini_temporarily_unavailable: "Gemini временно недоступен. Можно повторить автопроверку позже или проверить ответы самостоятельно.",
   not_configured: "Проверка пока не настроена. Ответы сохранены для повторной проверки.",
   quota_exceeded: "Лимит запросов Gemini исчерпан. Можно проверить ответы самостоятельно.",
   jdoodle_not_configured: "JDoodle пока не настроен. Решение доступно для повторной проверки.",

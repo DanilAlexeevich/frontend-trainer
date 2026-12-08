@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { setTimeout as delay } from "node:timers/promises";
 import { questions } from "../src/data/questions.ts";
 import { retiredReviewQuestions } from "./retiredReviewQuestions.ts";
 import type { QuestionEvaluation } from "../src/types/index.ts";
@@ -61,6 +62,17 @@ const unavailable = {
   status: 502,
   body: { error: "evaluation_unavailable" },
 } as const;
+const geminiUnavailable = {
+  status: 503,
+  body: { error: "gemini_temporarily_unavailable" },
+} as const;
+
+function retryDelayMs(retryAfter: string | null) {
+  if (retryAfter && /^\d+$/.test(retryAfter)) return Number(retryAfter) * 1_000;
+  const date = Date.parse(retryAfter ?? "");
+  if (Number.isFinite(date)) return Math.max(0, date - Date.now());
+  return 1_000 + Math.random() * 500;
+}
 
 type Essay = {
   questionId: string;
@@ -128,11 +140,13 @@ export function createQuizEvaluationApi({
 
   async function evaluateEssays(items: Essay[]): Promise<EvaluationResponse> {
     if (!apiKey) return { status: 503, body: { error: "not_configured" } };
+    const deadline = Date.now() + 60_000;
+    const signal = AbortSignal.timeout(60_000);
     try {
-      const result = await fetch(endpoint, {
+      const request = {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        signal: AbortSignal.timeout(60_000),
+        signal,
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemInstruction }] },
           contents: [{ role: "user", parts: [{ text: JSON.stringify(items) }] }],
@@ -142,10 +156,24 @@ export function createQuizEvaluationApi({
             maxOutputTokens: 12_288,
           },
         }),
-      });
+      };
+
+      let result = await fetch(endpoint, request);
+      if (result.status === 503) {
+        const wait = retryDelayMs(result.headers.get("Retry-After"));
+        await result.body?.cancel();
+        if (wait > 5_000 || Date.now() + wait >= deadline) {
+          console.warn("Gemini unavailable; deferring retry");
+          return geminiUnavailable;
+        }
+        console.warn("Gemini unavailable; retrying essay check once");
+        await delay(wait, undefined, { signal });
+        result = await fetch(endpoint, request);
+      }
 
       if (!result.ok) {
         console.warn("Gemini evaluation request failed", result.status);
+        if (result.status === 503) return geminiUnavailable;
         return result.status === 429 ? { status: 429, body: { error: "quota_exceeded" } } : unavailable;
       }
 
@@ -168,7 +196,7 @@ export function createQuizEvaluationApi({
       };
       return { status: 200, body };
     } catch {
-      return unavailable;
+      return signal.aborted ? geminiUnavailable : unavailable;
     }
   }
 

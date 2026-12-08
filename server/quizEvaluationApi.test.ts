@@ -108,6 +108,39 @@ it("returns an explicit error when the key is missing or Gemini reports a quota 
   expect(fetchGemini).not.toHaveBeenCalled();
   expect(await request(createQuizEvaluationApi({ apiKey: "test-key" }), essaysOnly))
     .toEqual({ status: 429, body: { error: "quota_exceeded" } });
+  expect(fetchGemini).toHaveBeenCalledTimes(1);
+});
+
+it("retries a transient Gemini 503 without rerunning the code task", async () => {
+  const gemini = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(new Response(null, { status: 503, headers: { "Retry-After": "0" } }))
+    .mockResolvedValueOnce(geminiResponse([essayReview]));
+  const jdoodle = vi.fn().mockResolvedValue(Response.json({
+    statusCode: 200, output: JSON.stringify({ status: "finished", passed: [true, true, true, true] }),
+  }));
+  vi.stubGlobal("fetch", (url: string, init: RequestInit) =>
+    url.includes("googleapis.com") ? gemini(url, init) : jdoodle());
+
+  const api = createQuizEvaluationApi({ apiKey: "test-key", jdoodleConfig });
+  expect(await request(api, submission)).toMatchObject({
+    status: 200, body: { evaluations: [essayReview, { questionId: task.questionId, verdict: "passed" }] },
+  });
+  expect(gemini).toHaveBeenCalledTimes(2);
+  expect(gemini.mock.calls[1]).toEqual(gemini.mock.calls[0]);
+  expect(jdoodle).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  { retryAfter: "0", calls: 2 },
+  { retryAfter: "120", calls: 1 },
+  { retryAfter: new Date(Date.now() + 120_000).toUTCString(), calls: 1 },
+])("reports Gemini unavailability after $calls attempt(s) with Retry-After $retryAfter", async ({ retryAfter, calls }) => {
+  const gemini = vi.fn().mockImplementation(() =>
+    Promise.resolve(new Response(null, { status: 503, headers: { "Retry-After": retryAfter } })));
+  vi.stubGlobal("fetch", gemini);
+  expect(await request(createQuizEvaluationApi({ apiKey: "test-key" }), essaysOnly))
+    .toEqual({ status: 503, body: { error: "gemini_temporarily_unavailable" } });
+  expect(gemini).toHaveBeenCalledTimes(calls);
 });
 
 it("rejects cross-origin requests, duplicate IDs, and choice questions before using Gemini", async () => {
