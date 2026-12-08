@@ -1,4 +1,4 @@
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { ArrowLeft, RotateCcw } from "lucide-react";
 
 import { Button } from "../../components/Button/Button";
@@ -6,16 +6,22 @@ import { ModeBadge } from "../../components/ModeBadge/ModeBadge";
 import { ProgressBar } from "../../components/ProgressBar/ProgressBar";
 import { QuizReview } from "../../features/quiz/components/QuizReview";
 import { useQuizStore } from "../../store/useQuizStore";
+import { QuizCelebration } from "./QuizCelebration";
 import styles from "./ResultPage.module.scss";
 
 export function ResultPage() {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const navigationType = useNavigationType();
   const session = useQuizStore((state) => state.sessions[0]);
 
   if (!session) return <Navigate to="/quiz/setup" replace />;
 
   return (
     <div className={styles.page}>
+      {navigationType === "REPLACE" && state?.completedQuizId === session.id && (
+        <QuizCelebration key={session.id} soundEnabled={state.soundEnabled} />
+      )}
       <header className={styles.heading}>
         <h1>Тест завершён!</h1>
         <ModeBadge mode={session.mode} />

@@ -16,6 +16,7 @@ import {
 import { QuestionRenderer } from "../../features/quiz/components/QuestionRenderer";
 import { CodeBlock } from "../../features/quiz/components/CodeBlock";
 import { useQuizSounds } from "../../features/quiz/useQuizSounds";
+import { prepareVictorySound } from "../../features/quiz/victorySound";
 import {
   quizEvaluationPath,
   readQuizReview,
@@ -108,7 +109,9 @@ export function QuizPage() {
     if (blocker.state !== "unblocked") return null;
 
     const completed = sessionId !== undefined && sessionId === latestSessionId;
-    return <Navigate to={completed ? "/result" : "/quiz/setup"} replace />;
+    return completed
+      ? <Navigate to="/result" replace state={{ completedQuizId: sessionId, soundEnabled: sounds.enabled }} />
+      : <Navigate to="/quiz/setup" replace />;
   }
 
   const { questions, currentQuestionIndex, mode, answers } = activeSession;
@@ -142,6 +145,7 @@ export function QuizPage() {
 
   async function handleFinish() {
     if (!activeSession || checkRequest.current) return;
+    if (sounds.enabled) prepareVictorySound();
 
     if (pendingAnswers.length === 0) {
       finishQuiz();
@@ -263,6 +267,7 @@ export function QuizPage() {
         const assessments = new Map(selfCheck.assessments);
         assessments.set(question.id, isCorrect);
         if (assessments.size === selfCheck.selfCheckQuestionIds.length) {
+          if (sounds.enabled) prepareVictorySound();
           finishQuiz(selfCheck.evaluations, assessments);
         } else {
           setSelfCheck({ ...selfCheck, assessments });
