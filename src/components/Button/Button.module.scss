@@ -13,8 +13,10 @@
     color var(--transition),
     transform var(--transition);
 
-  &:active:not(:disabled) {
-    transform: scale(0.98);
+  @media (hover: hover) and (pointer: fine) {
+    &:active:not(:disabled) {
+      transform: scale(0.98);
+    }
   }
 
   &:disabled {
@@ -64,11 +66,11 @@
   font-weight: 500;
   color: var(--color-text-secondary);
 
-  &:active:not(:disabled) {
-    background: var(--color-surface);
-  }
+  @media (hover: hover) and (pointer: fine) {
+    &:active:not(:disabled) {
+      background: var(--color-surface);
+    }
 
-  @media (hover: hover) {
     &:hover:not(:disabled) {
       color: var(--color-text);
     }

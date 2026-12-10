@@ -27,11 +27,11 @@
     font-size: var(--text-sm);
   }
 
-  &:active:not(:disabled) {
-    transform: scale(0.99);
-  }
+  @media (hover: hover) and (pointer: fine) {
+    &:active:not(:disabled) {
+      transform: scale(0.99);
+    }
 
-  @media (hover: hover) {
     &:hover:not(:disabled) {
       border-color: var(--color-accent);
     }

@@ -143,6 +143,21 @@ body {
   flex-direction: column;
 }
 
+@media (pointer: coarse) {
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+
+  html {
+    scrollbar-width: none;
+  }
+
+  html::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 img,
 svg,
 video {
@@ -177,8 +192,10 @@ a {
   text-decoration: none;
 }
 
-a:hover {
-  color: var(--color-accent-text-hover);
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    color: var(--color-accent-text-hover);
+  }
 }
 
 ul,

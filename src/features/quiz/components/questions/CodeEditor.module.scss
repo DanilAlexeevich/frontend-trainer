@@ -48,12 +48,12 @@
   background: var(--color-surface-2);
   font: 600 var(--text-base) var(--font-mono);
 
-  &:active {
-    color: var(--color-on-accent);
-    background: var(--color-accent);
-  }
+  @media (hover: hover) and (pointer: fine) {
+    &:active {
+      color: var(--color-on-accent);
+      background: var(--color-accent);
+    }
 
-  @media (hover: hover) {
     &:hover:not(:active) {
       border-color: var(--color-accent);
     }

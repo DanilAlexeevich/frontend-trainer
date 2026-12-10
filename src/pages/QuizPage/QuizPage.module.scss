@@ -44,11 +44,11 @@
   border-radius: var(--radius-md);
   transition: color var(--transition);
 
-  &:active {
-    background: var(--color-surface);
-  }
+  @media (hover: hover) and (pointer: fine) {
+    &:active {
+      background: var(--color-surface);
+    }
 
-  @media (hover: hover) {
     &:hover {
       color: var(--color-text);
     }

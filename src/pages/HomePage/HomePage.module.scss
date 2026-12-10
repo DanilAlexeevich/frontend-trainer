@@ -43,11 +43,11 @@
     background var(--transition),
     transform var(--transition);
 
-  &:active {
-    transform: scale(0.98);
-  }
+  @media (hover: hover) and (pointer: fine) {
+    &:active {
+      transform: scale(0.98);
+    }
 
-  @media (hover: hover) {
     &:hover {
       color: var(--color-on-accent-hover);
       background: var(--color-accent-hover);
@@ -164,16 +164,13 @@
   color: var(--color-text);
   transition: border-color var(--transition), background var(--transition);
 
-  &:hover {
-    color: var(--color-text);
-  }
+  @media (hover: hover) and (pointer: fine) {
+    &:active {
+      background: var(--color-surface-2);
+    }
 
-  &:active {
-    background: var(--color-surface-2);
-  }
-
-  @media (hover: hover) {
     &:hover {
+      color: var(--color-text);
       border-color: var(--color-accent);
     }
   }
@@ -230,11 +227,11 @@
     color var(--transition),
     border-color var(--transition);
 
-  &:active {
-    background: var(--color-surface);
-  }
+  @media (hover: hover) and (pointer: fine) {
+    &:active {
+      background: var(--color-surface);
+    }
 
-  @media (hover: hover) {
     &:hover {
       color: var(--color-text);
       border-color: var(--color-text-secondary);
