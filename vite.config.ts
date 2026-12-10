@@ -8,11 +8,12 @@ import { quizEvaluationPath } from "./src/features/quiz/quizEvaluation.ts";
 
 function mountLocalQuizApi(server: ViteDevServer | PreviewServer) {
   const api = createQuizStateApi(createLocalQuizDatabase(process.env.TRAINER_DB ?? ".trainer/dev.sqlite"));
-  const env = loadEnv(server.config.mode, server.config.envDir || server.config.root, "GEMINI_");
+  const env = loadEnv(server.config.mode, server.config.envDir || server.config.root, "GIGACHAT_");
   const codeEnv = loadEnv(server.config.mode, server.config.envDir || server.config.root, "JDOODLE_");
   const evaluateQuiz = createQuizEvaluationApi({
-    apiKey: env.GEMINI_API_KEY?.trim(),
-    model: env.GEMINI_MODEL?.trim() || undefined,
+    authKey: env.GIGACHAT_AUTH_KEY?.trim(),
+    model: env.GIGACHAT_MODEL?.trim() || undefined,
+    scope: env.GIGACHAT_SCOPE?.trim() || undefined,
     jdoodleConfig: {
       clientId: codeEnv.JDOODLE_CLIENT_ID,
       clientSecret: codeEnv.JDOODLE_CLIENT_SECRET,

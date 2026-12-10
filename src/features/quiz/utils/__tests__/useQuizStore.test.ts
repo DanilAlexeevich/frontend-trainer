@@ -528,7 +528,7 @@ describe("useQuizStore", () => {
     expect(after.progress[task.id].totalIncorrect).toBe(1);
   });
 
-  it("records a code self-check while preserving the Gemini review for an essay", () => {
+  it("records a code self-check while preserving the automatic review for an essay", () => {
     const essay = questions.find((question) => question.type === "long-answer")!;
     const task = questions.find((question) => question.type === "code-task")!;
     const { startQuiz, checkAndSubmitAnswer, finishQuiz } = useQuizStore.getState();

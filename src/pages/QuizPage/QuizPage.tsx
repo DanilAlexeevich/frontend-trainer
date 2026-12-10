@@ -39,9 +39,11 @@ const questionTypeLabels: Record<Question["type"], string> = {
 };
 
 const evaluationErrors: Record<string, string> = {
-  gemini_temporarily_unavailable: "Gemini временно недоступен. Можно повторить автопроверку позже или проверить ответы самостоятельно.",
+  gigachat_temporarily_unavailable: "GigaChat временно недоступен. Можно повторить автопроверку позже или проверить ответы самостоятельно.",
+  gigachat_access_denied: "GigaChat отклонил авторизацию. Проверь ключ и права доступа к модели.",
+  gigachat_balance_exhausted: "В пакете GigaChat закончились токены. Можно проверить ответы самостоятельно.",
   not_configured: "Проверка пока не настроена. Ответы сохранены для повторной проверки.",
-  quota_exceeded: "Лимит запросов Gemini исчерпан. Можно проверить ответы самостоятельно.",
+  quota_exceeded: "Достигнут лимит запросов GigaChat. Повтори попытку позже или проверь ответы самостоятельно.",
   jdoodle_not_configured: "JDoodle пока не настроен. Решение доступно для повторной проверки.",
   jdoodle_access_denied: "JDoodle отклонил доступ. Проверь Client ID и Client Secret.",
   jdoodle_unavailable: "JDoodle не вернул результат. Попробуй ещё раз.",

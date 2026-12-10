@@ -12,6 +12,7 @@ import {
 import { sendJson } from "./http.ts";
 import { createJDoodleClient, JDoodleError, type JDoodleConfig, type CodeJob } from "./jdoodleClient.ts";
 import { getCodeSuite } from "./codeSuites.ts";
+import { createGigaChatClient, GigaChatAuthError } from "./gigaChatClient.ts";
 
 const maxAnswers = 50;
 const maxBodyBytes = maxAnswers * (6 * evaluationAnswerMaxLength + 128) + 1_024;
@@ -62,9 +63,9 @@ const unavailable = {
   status: 502,
   body: { error: "evaluation_unavailable" },
 } as const;
-const geminiUnavailable = {
+const gigaChatUnavailable = {
   status: 503,
-  body: { error: "gemini_temporarily_unavailable" },
+  body: { error: "gigachat_temporarily_unavailable" },
 } as const;
 
 function retryDelayMs(retryAfter: string | null) {
@@ -124,68 +125,62 @@ function collectAnswers(value: unknown) {
 }
 
 export function createQuizEvaluationApi({
-  apiKey = process.env.GEMINI_API_KEY?.trim(),
-  model = process.env.GEMINI_MODEL?.trim() || "gemini-3.1-flash-lite",
+  authKey = process.env.GIGACHAT_AUTH_KEY?.trim(),
+  model = process.env.GIGACHAT_MODEL?.trim() || "GigaChat-2",
+  scope = process.env.GIGACHAT_SCOPE?.trim() || "GIGACHAT_API_PERS",
   cache,
   jdoodleConfig,
 }: {
-  apiKey?: string;
+  authKey?: string;
   model?: string;
+  scope?: string;
   cache?: EvaluationCache;
   jdoodleConfig?: JDoodleConfig;
 } = {}) {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const complete = authKey ? createGigaChatClient(authKey, scope) : null;
   const jdoodle = createJDoodleClient(jdoodleConfig);
   const inFlight = new Map<string, Promise<EvaluationResponse>>();
 
   async function evaluateEssays(items: Essay[]): Promise<EvaluationResponse> {
-    if (!apiKey) return { status: 503, body: { error: "not_configured" } };
+    if (!complete) return { status: 503, body: { error: "not_configured" } };
     const deadline = Date.now() + 60_000;
     const signal = AbortSignal.timeout(60_000);
     try {
-      const request = {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        signal,
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          contents: [{ role: "user", parts: [{ text: JSON.stringify(items) }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseJsonSchema: schema,
-            maxOutputTokens: 12_288,
-          },
-        }),
-      };
+      const request = JSON.stringify({
+        model,
+        messages: [
+          { role: "system", content: systemInstruction },
+          { role: "user", content: JSON.stringify(items) },
+        ],
+        response_format: { type: "json_schema", schema, strict: true },
+      });
 
-      let result = await fetch(endpoint, request);
+      let result = await complete(request, signal);
       if (result.status === 503) {
         const wait = retryDelayMs(result.headers.get("Retry-After"));
         await result.body?.cancel();
         if (wait > 5_000 || Date.now() + wait >= deadline) {
-          console.warn("Gemini unavailable; deferring retry");
-          return geminiUnavailable;
+          console.warn("GigaChat unavailable; deferring retry");
+          return gigaChatUnavailable;
         }
-        console.warn("Gemini unavailable; retrying essay check once");
+        console.warn("GigaChat unavailable; retrying essay check once");
         await delay(wait, undefined, { signal });
-        result = await fetch(endpoint, request);
+        result = await complete(request, signal);
       }
 
       if (!result.ok) {
-        console.warn("Gemini evaluation request failed", result.status);
-        if (result.status === 503) return geminiUnavailable;
+        console.warn("GigaChat evaluation request failed", result.status);
+        if (result.status === 503) return gigaChatUnavailable;
+        if (result.status === 401 || result.status === 403) return { status: 503, body: { error: "gigachat_access_denied" } };
+        if (result.status === 402) return { status: 429, body: { error: "gigachat_balance_exhausted" } };
         return result.status === 429 ? { status: 429, body: { error: "quota_exceeded" } } : unavailable;
       }
 
-      const { candidates } = await result.json() as {
-        candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
-      };
-      const text = candidates?.[0]?.content?.parts
-        ?.filter((part) => !part.thought)
-        .map((part) => part.text ?? "")
-        .join("") ?? "";
+      const { choices } = await result.json();
+      const choice = choices?.[0];
+      if (choice?.finish_reason !== "stop" || typeof choice.message?.content !== "string") return unavailable;
       const reviews = matchQuizEvaluations(
-        JSON.parse(text),
+        JSON.parse(choice.message.content),
         items.map(({ questionId }) => questionId),
         "essay",
       );
@@ -195,8 +190,14 @@ export function createQuizEvaluationApi({
         evaluations: [...reviews].map(([questionId, review]) => ({ questionId, ...review })),
       };
       return { status: 200, body };
-    } catch {
-      return signal.aborted ? geminiUnavailable : unavailable;
+    } catch (error) {
+      if (error instanceof SyntaxError) return unavailable;
+      if (error instanceof GigaChatAuthError) {
+        console.warn("GigaChat authorization failed", error.status);
+        if ([400, 401, 403].includes(error.status)) return { status: 503, body: { error: "gigachat_access_denied" } };
+        if (error.status === 429) return { status: 429, body: { error: "quota_exceeded" } };
+      }
+      return gigaChatUnavailable;
     }
   }
 
@@ -285,7 +286,7 @@ export function createQuizEvaluationApi({
 
     try {
       const { sessionId, essays, jobs } = submission;
-      if (essays.length && !apiKey) {
+      if (essays.length && !complete) {
         sendJson(response, 503, { error: "not_configured" });
         return;
       }
@@ -296,7 +297,7 @@ export function createQuizEvaluationApi({
 
       const stages = [];
       if (essays.length) {
-        stages.push(runStage(["gemini", sessionId, model, systemInstruction, essays], () => evaluateEssays(essays)));
+        stages.push(runStage(["gigachat", sessionId, model, systemInstruction, schema, essays], () => evaluateEssays(essays)));
       }
       if (jobs.length) {
         stages.push(evaluateCodeJobs(sessionId, jobs));

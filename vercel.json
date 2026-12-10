@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "fluid": true,
   "functions": {
-    "api/quiz/evaluate.ts": { "maxDuration": 120 }
+    "api/quiz/evaluate.ts": { "maxDuration": 120, "includeFiles": "server/russian-trusted-root.pem" }
   },
   "headers": [
     {
